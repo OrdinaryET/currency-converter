@@ -159,6 +159,8 @@ h2{font:700 22px Fraunces,Georgia,serif;margin:0 0 12px}
 .empty{color:var(--mute);font-size:15px;padding:14px 2px 4px}
 .banner{background:#e7f3ec;color:#0d3f33;border-radius:14px;padding:10px 14px;font-weight:600;margin-bottom:10px}
 .banner:empty{display:none}
+.brow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.paste{display:block;width:100%;margin:10px 0 8px;font:500 15px Manrope,sans-serif;padding:10px;border-radius:12px;border:1px solid #b9d6c6;background:#fff;color:#1d1a16}
 @media(max-width:380px){.cat{font-size:11px}}
 </style>
 <section id="spending">
@@ -177,6 +179,7 @@ h2{font:700 22px Fraunces,Georgia,serif;margin:0 0 12px}
 <div id="spList"></div>
 <div class="tools">
  <button class="btn" id="spShare" type="button">Share with family</button>
+ <button class="btn" id="spImport" type="button">Add from family</button>
  <button class="btn" id="spCopy" type="button">Copy summary</button>
  <button class="btn" id="spClear" type="button">Start new trip</button>
 </div>
@@ -394,7 +397,7 @@ $('spShare').addEventListener('click',async()=>{
  if(!log.entries.length){say('Add some spending first.');return}
  const pack=log.entries.map(e=>[e.id,e.t,e.cur,e.amt,e.nzd,e.cat,e.note,e.who]);
  const url=location.origin+location.pathname+'#log='+enc(pack);
- const text=`${log.me||'I'} shared ${log.entries.length} spending entries. Open this link to add them to your converter:`;
+ const text=`${log.me||'I'} shared ${log.entries.length} spending entries. Copy this message, open the 匯率 app and tap “Add from family” (or open the link):`;
  if(navigator.share){try{await navigator.share({title:'Trip spending',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
  copyText(text+'\n'+url,'Link copied — paste it into WhatsApp or Messages.');
 });
@@ -403,17 +406,43 @@ $('spClear').addEventListener('click',()=>{
  if(Date.now()-clearArm>4000){clearArm=Date.now();say('Tap “Start new trip” again to clear all '+log.entries.length+' entries. Copy the summary first if you want to keep it.');return}
  log.entries=[];clearArm=0;save();openId=null;renderLog();say('Cleared. Ready for a new trip.');
 });
+function importCode(code){
+ const pack=dec(code);if(!Array.isArray(pack))throw 0;let n=0;const who=new Set();
+ for(const p of pack){if(!Array.isArray(p)||log.entries.some(x=>x.id===String(p[0])))continue;
+  const [id,t,cur,a,nzd,c,note,w]=p;if(!CUR.some(x=>x.k===cur)||!(+a>0))continue;
+  log.entries.push({id:String(id),t:+t,cur,amt:+a,nzd:+nzd,cat:CATS.some(x=>x.k===c)?c:'oth',note:String(note||'').slice(0,60),who:String(w||'Family').slice(0,16)});n++;who.add(String(w||'Family'))}
+ save();renderLog();
+ return n?`Added ${n} ${n===1?'entry':'entries'} from ${[...who].join(', ')}.`:'Those entries are already in your log.';
+}
+const findCode=t=>{const m=/#log=([A-Za-z0-9_-]+)/.exec(String(t||''));return m?m[1]:null};
+function banner(text,buttons){
+ const b=$('spBanner');b.textContent=text;
+ if(buttons){const row=document.createElement('div');row.className='brow';for(const [label,fn] of buttons){const x=document.createElement('button');x.type='button';x.className='btn';x.textContent=label;x.addEventListener('click',fn);row.appendChild(x)}b.appendChild(row)}
+}
+const standalone=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
 (function importHash(){
- const m=/^#log=(.+)$/.exec(location.hash);if(!m)return;
- try{const pack=dec(m[1]);let n=0,who=new Set();
-  for(const p of pack){if(!Array.isArray(p)||log.entries.some(x=>x.id===p[0]))continue;
-   const [id,t,cur,a,nzd,c,note,w]=p;if(!CUR.some(x=>x.k===cur)||!(+a>0))continue;
-   log.entries.push({id:String(id),t:+t,cur,amt:+a,nzd:+nzd,cat:CATS.some(x=>x.k===c)?c:'oth',note:String(note||'').slice(0,60),who:String(w||'Family').slice(0,16)});n++;who.add(String(w||'Family'))}
-  save();$('spBanner').textContent=n?`Added ${n} ${n===1?'entry':'entries'} from ${[...who].join(', ')}.`:'Those entries are already in your log.';
- }catch(e){$('spBanner').textContent='That shared link could not be read.'}
+ const code=findCode(location.hash);if(!code)return;
  try{history.replaceState(null,'',location.pathname)}catch(e){}
  setTimeout(()=>{$('spending').scrollIntoView({behavior:'smooth'})},300);
+ try{dec(code)}catch(e){banner('That shared link could not be read.');return}
+ if(standalone){banner(importCode(code));return}
+ banner('Shared spending received. iPhone opened it in Safari, which keeps a separate log from your Home Screen app. To add it to the app: tap Copy, open the 匯率 app, then tap “Add from family”.',[
+  ['Copy for the app',async()=>{try{await navigator.clipboard.writeText(location.origin+location.pathname+'#log='+code);banner('Copied. Now open the 匯率 app on your Home Screen and tap “Add from family”.')}catch(e){banner('Copy did not work. In WhatsApp, long-press the message and tap Copy instead, then use “Add from family” in the app.')}}],
+  ['Add here instead',()=>banner(importCode(code))]]);
 })();
+function pasteBox(){
+ banner('Paste the shared message or link here:');
+ const b=$('spBanner'),ta=document.createElement('textarea');ta.rows=3;ta.className='paste';ta.placeholder='Long-press here and tap Paste';
+ const go=document.createElement('button');go.type='button';go.className='btn go';go.textContent='Add entries';
+ go.addEventListener('click',()=>{const c=findCode(ta.value);if(!c){say('No shared spending found in that text.');return}try{banner(importCode(c))}catch(e){say('That shared link could not be read.')}});
+ b.appendChild(ta);b.appendChild(go);ta.focus();
+}
+$('spImport').addEventListener('click',async()=>{
+ let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+ const c=findCode(t);
+ if(c){try{banner(importCode(c));$('spending').scrollIntoView({behavior:'smooth'});return}catch(e){}}
+ pasteBox();
+});
 renderLog();
 setRateInputs();renderChips();render();
 }
