@@ -124,6 +124,65 @@ h2{font:700 22px Fraunces,Georgia,serif;margin:0 0 12px}
 .note{font-size:13px;color:var(--mute);margin:10px 4px 0;line-height:1.5}
 .note a{color:var(--nz1)}
 </style>
+<style>
+.sp-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:end;background:linear-gradient(135deg,#2a2520,#15120f);color:#f6efe2;border-radius:20px;padding:16px 18px;box-shadow:0 10px 24px -14px rgb(0 0 0/.5)}
+.sp-top small{display:block;font-size:13px;color:#cbbfa9}
+.sp-total{font:700 clamp(30px,8vw,40px)/1.1 Fraunces,Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+.sp-sub{grid-column:1/-1;font-size:13px;color:#cbbfa9}
+.sp-today{text-align:right;font-weight:700}
+.cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 0}
+.cat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:9px 2px;border-radius:14px;background:var(--paper);border:1px solid var(--line);color:var(--ink);font:700 12px Manrope,"Noto Serif TC",sans-serif;cursor:pointer;min-height:44px}
+.cat svg{width:22px;height:22px;fill:none;stroke:var(--cc);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cat span{font-weight:500;color:var(--mute);font-variant-numeric:tabular-nums}
+.cat[aria-pressed=true]{background:var(--cc);border-color:var(--cc);color:#fff}
+.cat[aria-pressed=true] svg{stroke:#fff}.cat[aria-pressed=true] span{color:rgb(255 255 255/.85)}
+.add{margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.add .what{grid-column:1/-1;font-size:15px;color:var(--mute)}
+.add .what b{color:var(--ink);font:700 18px Fraunces,Georgia,serif}
+.add input{font:500 16px Manrope,"Noto Serif TC",sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.btn.go{background:#1f7a5c;border-color:#1f7a5c;color:#fff}
+.msg{font-size:14px;color:#1f7a5c;min-height:1.2em;margin:6px 2px 0}
+.day{font-size:13px;font-weight:700;color:var(--mute);margin:16px 2px 4px}
+.ent{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px dashed var(--line);cursor:pointer}
+.ent .ic{width:34px;height:34px;border-radius:10px;background:var(--cc);display:grid;place-items:center}
+.ent .ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ent .t{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent .w{font-size:12px;color:var(--mute)}
+.ent .a{text-align:right;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ent .a small{display:block;font-weight:500;color:var(--mute);font-size:12px}
+.edit{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding-top:6px}
+.edit button{min-height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:700 13px Manrope,"Noto Serif TC",sans-serif;cursor:pointer}
+.edit button.del{color:#b3261e;border-color:#e8b7b3}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.me{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:12px}
+.me input{width:9em;font:600 15px Manrope,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px}
+.empty{color:var(--mute);font-size:15px;padding:14px 2px 4px}
+.banner{background:#e7f3ec;color:#0d3f33;border-radius:14px;padding:10px 14px;font-weight:600;margin-bottom:10px}
+.banner:empty{display:none}
+@media(max-width:380px){.cat{font-size:11px}}
+</style>
+<section id="spending">
+<h2>Trip spending</h2>
+<div class="banner" id="spBanner"></div>
+<div class="sp-top"><div><small>Total so far</small><div class="sp-total" id="spTotal">NZ$0.00</div></div><div class="sp-today"><small>Today</small><span id="spToday">NZ$0</span></div><div class="sp-sub" id="spSub">Nothing added yet</div></div>
+<div class="cats" id="cats" role="group" aria-label="Category"></div>
+<div class="card" style="margin-top:10px;padding:12px 14px">
+ <div class="add">
+  <div class="what" id="spWhat"></div>
+  <input id="spNote" placeholder="What was it? (optional)" maxlength="60" autocomplete="off">
+  <button class="btn go" id="spAdd" type="button">Add</button>
+ </div>
+ <p class="msg" id="spMsg" aria-live="polite"></p>
+</div>
+<div id="spList"></div>
+<div class="tools">
+ <button class="btn" id="spShare" type="button">Share with family</button>
+ <button class="btn" id="spCopy" type="button">Copy summary</button>
+ <button class="btn" id="spClear" type="button">Start new trip</button>
+</div>
+<label class="me">Spent by <input id="spMe" maxlength="16" autocomplete="off"> on this phone</label>
+</section>
+
 <section>
 <h2>Exchange rates</h2>
 <div class="card">
@@ -208,6 +267,7 @@ function render(skip){
  const h=perNZD('TWD')/perNZD('HKD');
  $('cross').textContent=`1 HKD ≈ ${h.toFixed(2)} TWD · 1 TWD ≈ ${(1/h).toFixed(3)} HKD`+(fee?` · after ${fee}% margin`:'');
  renderRef();
+ if(typeof spPreview==="function")spPreview();
  store.set({rates,fee,base,amt,saved});
 }
 for(const c of CUR){
@@ -257,6 +317,104 @@ function renderRef(){
  $('ref').innerHTML=`<thead><tr><th>${refBase}</th>${others.map(o=>`<th>${o.k}</th>`).join('')}</tr></thead><tbody>`+
   STEPS[refBase].map(v=>`<tr><td>${v.toLocaleString('en-NZ')}</td>${others.map(o=>`<td>${fmt(conv(v,refBase,o.k),o.k)}</td>`).join('')}</tr>`).join('')+'</tbody>';
 }
+
+const ICON={food:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M13 3l-2.5 8M19 4l-6 7"/>',
+ tr:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M8 20v-3M16 20v-3"/>',
+ act:'<path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4z"/><path d="M14 6v12" stroke-dasharray="2 2.5"/>',
+ shop:'<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+ oth:'<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>'};
+const CATS=[{k:'food',en:'Food',zh:'飲食',c:'#c9822b'},{k:'tr',en:'Transport',zh:'交通',c:'#3c6fd6'},{k:'act',en:'Activities',zh:'娛樂',c:'#d6453c'},{k:'shop',en:'Shopping',zh:'購物',c:'#1f7a5c'},{k:'oth',en:'Other',zh:'其他',c:'#7a7064'}];
+const catOf=k=>CATS.find(c=>c.k===k)||CATS[4];
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]||ICON.oth}</svg>`;
+const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const LS={get(){try{return JSON.parse(localStorage.getItem('fx3-log')||'null')}catch(e){return null}},set(v){try{localStorage.setItem('fx3-log',JSON.stringify(v))}catch(e){}}};
+let log=LS.get()||{me:'ET',entries:[]};if(!Array.isArray(log.entries))log.entries=[];
+let cat='food',openId=null,clearArm=0;
+const symOf=k=>CUR.find(c=>c.k===k).sym;
+const nz=v=>'NZ$'+v.toLocaleString('en-NZ',{minimumFractionDigits:2,maximumFractionDigits:2});
+const nz0=v=>'NZ$'+Math.round(v).toLocaleString('en-NZ');
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const dlabel=t=>{const d=new Date(t);return d.toLocaleDateString('en-NZ',{weekday:'short'})+' '+String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')};
+function save(){LS.set(log)}
+function say(t){$('spMsg').textContent=t;clearTimeout(say.t);say.t=setTimeout(()=>$('spMsg').textContent='',3500)}
+function spPreview(){
+ const ok=amt!==''&&!isNaN(amt)&&amt>0;
+ $('spWhat').innerHTML=ok?`Add <b>${esc(symOf(base)+fmt(amt,base))}</b> ≈ ${esc(nz(conv(amt,base,'NZD')))} as <b style="font:700 15px Manrope,'Noto Serif TC',sans-serif;color:${catOf(cat).c}">${catOf(cat).en}</b>`:'Type an amount on a note above, choose a category, then tap Add.';
+}
+function renderCats(tot){
+ $('cats').innerHTML=CATS.map(c=>`<button type="button" class="cat" style="--cc:${c.c}" data-k="${c.k}" aria-pressed="${c.k===cat}">${svg(c.k)}${c.en}<span>${tot&&tot[c.k]?nz0(tot[c.k]):c.zh}</span></button>`).join('');
+}
+function renderLog(){
+ const E=log.entries.slice().sort((a,b)=>b.t-a.t);
+ const total=E.reduce((s,e)=>s+e.nzd,0),today=dkey(Date.now());
+ const byCat={},byCur={},byWho={};let td=0;
+ for(const e of E){byCat[e.cat]=(byCat[e.cat]||0)+e.nzd;byCur[e.cur]=(byCur[e.cur]||0)+e.amt;byWho[e.who]=(byWho[e.who]||0)+e.nzd;if(dkey(e.t)===today)td+=e.nzd;}
+ $('spTotal').textContent=nz(total);$('spToday').textContent=nz0(td);
+ const curTxt=CUR.filter(c=>byCur[c.k]).map(c=>c.sym+fmt(byCur[c.k],c.k)).join(' + ');
+ const whos=Object.keys(byWho);
+ $('spSub').textContent=E.length?(curTxt+(whos.length>1?' · '+whos.map(w=>w+' '+nz0(byWho[w])).join(' · '):'')):'Nothing added yet';
+ renderCats(E.length?byCat:null);
+ if(!E.length){$('spList').innerHTML='<p class="empty">Your spending will appear here, newest first.</p>';return}
+ let html='',last='';
+ for(const e of E){
+  const k=dkey(e.t);if(k!==last){html+=`<div class="day">${esc(dlabel(e.t))}</div>`;last=k}
+  const c=catOf(e.cat);
+  html+=`<div class="ent" data-id="${esc(e.id)}" style="--cc:${c.c}"><span class="ic">${svg(c.k)}</span><span><div class="t">${esc(e.note||c.en)}</div><div class="w">${esc(c.en)}${whos.length>1||e.who!==log.me?' · '+esc(e.who):''}</div></span><span class="a">${esc(symOf(e.cur)+fmt(e.amt,e.cur))}<small>${esc(nz(e.nzd))}</small></span>${openId===e.id?`<div class="edit">${CATS.filter(x=>x.k!==e.cat).map(x=>`<button type="button" data-act="cat" data-k="${x.k}">Move to ${x.en}</button>`).join('')}<button type="button" class="del" data-act="del">Delete</button></div>`:''}</div>`;
+ }
+ $('spList').innerHTML=html;
+}
+$('cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;cat=b.dataset.k;for(const x of $('cats').children)x.setAttribute('aria-pressed',x.dataset.k===cat);spPreview()});
+$('spAdd').addEventListener('click',()=>{
+ if(amt===''||isNaN(amt)||amt<=0){say('Type an amount on one of the notes first.');return}
+ const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),cur:base,amt:Math.round(amt*100)/100,nzd:Math.round(conv(amt,base,'NZD')*100)/100,cat,note:$('spNote').value.trim(),who:log.me||'Me'};
+ log.entries.push(e);save();$('spNote').value='';renderLog();say('Added '+symOf(e.cur)+fmt(e.amt,e.cur)+' to '+catOf(cat).en+'.');
+});
+$('spNote').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('spAdd').click()}});
+$('spList').addEventListener('click',ev=>{
+ const row=ev.target.closest('.ent');if(!row)return;const id=row.dataset.id;const b=ev.target.closest('.edit button');
+ if(b){const i=log.entries.findIndex(x=>x.id===id);if(i<0)return;
+  if(b.dataset.act==='del'){log.entries.splice(i,1);openId=null;say('Deleted.')}else{log.entries[i].cat=b.dataset.k;openId=null}
+  save();renderLog();return}
+ openId=openId===id?null:id;renderLog();
+});
+$('spMe').value=log.me||'';
+$('spMe').addEventListener('input',()=>{const old=log.me;log.me=$('spMe').value.trim()||'Me';for(const e of log.entries)if(e.who===old)e.who=log.me;save();renderLog()});
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
+function summary(){
+ const E=log.entries.slice().sort((a,b)=>a.t-b.t);if(!E.length)return'';
+ const tot=E.reduce((s,e)=>s+e.nzd,0);let out=`Trip spending — total ${nz(tot)}\n`;
+ for(const c of CATS){const v=E.filter(e=>e.cat===c.k).reduce((s,e)=>s+e.nzd,0);if(v)out+=`${c.en} ${c.zh}: ${nz(v)}\n`}
+ let last='';for(const e of E){const k=dkey(e.t);if(k!==last){out+=`\n${dlabel(e.t)}\n`;last=k}out+=`• ${e.note||catOf(e.cat).en} — ${symOf(e.cur)}${fmt(e.amt,e.cur)} (${nz(e.nzd)})${e.who?' · '+e.who:''}\n`}
+ return out;
+}
+async function copyText(t,done){try{await navigator.clipboard.writeText(t);say(done)}catch(e){say('Copy did not work here. Try again or long-press to copy.')}}
+$('spCopy').addEventListener('click',()=>{const t=summary();if(!t){say('Nothing to copy yet.');return}copyText(t,'Summary copied — paste it into Notes or WhatsApp.')});
+$('spShare').addEventListener('click',async()=>{
+ if(!log.entries.length){say('Add some spending first.');return}
+ const pack=log.entries.map(e=>[e.id,e.t,e.cur,e.amt,e.nzd,e.cat,e.note,e.who]);
+ const url=location.origin+location.pathname+'#log='+enc(pack);
+ const text=`${log.me||'I'} shared ${log.entries.length} spending entries. Open this link to add them to your converter:`;
+ if(navigator.share){try{await navigator.share({title:'Trip spending',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
+ copyText(text+'\n'+url,'Link copied — paste it into WhatsApp or Messages.');
+});
+$('spClear').addEventListener('click',()=>{
+ if(!log.entries.length){say('The log is already empty.');return}
+ if(Date.now()-clearArm>4000){clearArm=Date.now();say('Tap “Start new trip” again to clear all '+log.entries.length+' entries. Copy the summary first if you want to keep it.');return}
+ log.entries=[];clearArm=0;save();openId=null;renderLog();say('Cleared. Ready for a new trip.');
+});
+(function importHash(){
+ const m=/^#log=(.+)$/.exec(location.hash);if(!m)return;
+ try{const pack=dec(m[1]);let n=0,who=new Set();
+  for(const p of pack){if(!Array.isArray(p)||log.entries.some(x=>x.id===p[0]))continue;
+   const [id,t,cur,a,nzd,c,note,w]=p;if(!CUR.some(x=>x.k===cur)||!(+a>0))continue;
+   log.entries.push({id:String(id),t:+t,cur,amt:+a,nzd:+nzd,cat:CATS.some(x=>x.k===c)?c:'oth',note:String(note||'').slice(0,60),who:String(w||'Family').slice(0,16)});n++;who.add(String(w||'Family'))}
+  save();$('spBanner').textContent=n?`Added ${n} ${n===1?'entry':'entries'} from ${[...who].join(', ')}.`:'Those entries are already in your log.';
+ }catch(e){$('spBanner').textContent='That shared link could not be read.'}
+ try{history.replaceState(null,'',location.pathname)}catch(e){}
+ setTimeout(()=>{$('spending').scrollIntoView({behavior:'smooth'})},300);
+})();
+renderLog();
 setRateInputs();renderChips();render();
 }
 </script>
