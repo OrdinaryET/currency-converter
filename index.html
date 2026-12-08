@@ -142,7 +142,15 @@ h2{font:700 22px Fraunces,Georgia,serif;margin:0 0 12px}
 .add input{font:500 16px Manrope,"Noto Serif TC",sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px;width:100%}
 .btn.go{background:#1f7a5c;border-color:#1f7a5c;color:#fff}
 .msg{font-size:14px;color:#1f7a5c;min-height:1.2em;margin:6px 2px 0}
-.day{font-size:13px;font-weight:700;color:var(--mute);margin:16px 2px 4px}
+.day{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--mute);margin:18px 2px 4px;padding-bottom:4px;border-bottom:2px solid var(--line)}
+.day span:last-child{color:var(--ink);font-variant-numeric:tabular-nums}
+.trip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.trip select{flex:1 1 160px;font:700 16px Manrope,"Noto Serif TC",sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px}
+.trip .btn{padding:0 14px}
+.tripform{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+.tripform input{flex:1 1 160px;font:600 16px Manrope,"Noto Serif TC",sans-serif;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.tripform[hidden]{display:none}
+@media(max-width:480px){.trip select{flex-basis:100%}.trip .btn{flex:1}}
 .ent{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 2px;border-bottom:1px dashed var(--line);cursor:pointer}
 .ent .ic{width:34px;height:34px;border-radius:10px;background:var(--cc);display:grid;place-items:center}
 .ent .ic svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -165,6 +173,8 @@ h2{font:700 22px Fraunces,Georgia,serif;margin:0 0 12px}
 </style>
 <section id="spending">
 <h2>Trip spending</h2>
+<div class="trip"><label for="tripSel" class="sr" style="position:absolute;left:-9999px">Trip</label><select id="tripSel"></select><button class="btn" id="tripNew" type="button">New trip</button><button class="btn" id="tripRen" type="button">Rename</button></div>
+<div class="tripform" id="tripForm" hidden><input id="tripName" maxlength="40" placeholder="Trip name, e.g. Taiwan 2027" autocomplete="off"><button class="btn go" id="tripSave" type="button">Save</button><button class="btn" id="tripCancel" type="button">Cancel</button></div>
 <div class="banner" id="spBanner"></div>
 <div class="sp-top"><div><small>Total so far</small><div class="sp-total" id="spTotal">NZ$0.00</div></div><div class="sp-today"><small>Today</small><span id="spToday">NZ$0</span></div><div class="sp-sub" id="spSub">Nothing added yet</div></div>
 <div class="cats" id="cats" role="group" aria-label="Category"></div>
@@ -181,7 +191,8 @@ h2{font:700 22px Fraunces,Georgia,serif;margin:0 0 12px}
  <button class="btn" id="spShare" type="button">Share with family</button>
  <button class="btn" id="spImport" type="button">Add from family</button>
  <button class="btn" id="spCopy" type="button">Copy summary</button>
- <button class="btn" id="spClear" type="button">Start new trip</button>
+ <button class="btn" id="spExport" type="button">Export</button>
+ <button class="btn" id="spClear" type="button">Delete trip</button>
 </div>
 <label class="me">Spent by <input id="spMe" maxlength="16" autocomplete="off"> on this phone</label>
 </section>
@@ -349,7 +360,12 @@ const catOf=k=>CATS.find(c=>c.k===k)||CATS[4];
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]||ICON.oth}</svg>`;
 const esc=t=>String(t).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const LS={get(){try{return JSON.parse(localStorage.getItem('fx3-log')||'null')}catch(e){return null}},set(v){try{localStorage.setItem('fx3-log',JSON.stringify(v))}catch(e){}}};
-let log=LS.get()||{me:'ET',entries:[]};if(!Array.isArray(log.entries))log.entries=[];
+let log=LS.get()||{me:'ET'};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+if(!Array.isArray(log.trips)){log.trips=[{id:newId(),name:'Hong Kong trip',created:Date.now(),entries:Array.isArray(log.entries)?log.entries:[]}];delete log.entries;}
+if(!log.trips.length)log.trips.push({id:newId(),name:'My trip',created:Date.now(),entries:[]});
+if(!log.trips.some(t=>t.id===log.cur))log.cur=log.trips[log.trips.length-1].id;
+const T=()=>log.trips.find(t=>t.id===log.cur);
 let cat='food',openId=null,clearArm=0;
 const symOf=k=>CUR.find(c=>c.k===k).sym;
 const nz=v=>'NZ$'+v.toLocaleString('en-NZ',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -366,7 +382,7 @@ function renderCats(tot){
  $('cats').innerHTML=CATS.map(c=>`<button type="button" class="cat" style="--cc:${c.c}" data-k="${c.k}" aria-pressed="${c.k===cat}">${svg(c.k)}${c.en}<span>${tot&&tot[c.k]?nz0(tot[c.k]):c.zh}</span></button>`).join('');
 }
 function renderLog(){
- const E=log.entries.slice().sort((a,b)=>b.t-a.t);
+ const E=T().entries.slice().sort((a,b)=>b.t-a.t);
  const total=E.reduce((s,e)=>s+e.nzd,0),today=dkey(Date.now());
  const byCat={},byCur={},byWho={};let td=0;
  for(const e of E){byCat[e.cat]=(byCat[e.cat]||0)+e.nzd;byCur[e.cur]=(byCur[e.cur]||0)+e.amt;byWho[e.who]=(byWho[e.who]||0)+e.nzd;if(dkey(e.t)===today)td+=e.nzd;}
@@ -376,9 +392,9 @@ function renderLog(){
  $('spSub').textContent=E.length?(curTxt+(whos.length>1?' · '+whos.map(w=>w+' '+nz0(byWho[w])).join(' · '):'')):'Nothing added yet';
  renderCats(E.length?byCat:null);
  if(!E.length){$('spList').innerHTML='<p class="empty">Your spending will appear here, newest first.</p>';return}
- let html='',last='';
+ let html='',last='';const dayTot={};for(const e of E){const k=dkey(e.t);dayTot[k]=(dayTot[k]||0)+e.nzd}
  for(const e of E){
-  const k=dkey(e.t);if(k!==last){html+=`<div class="day">${esc(dlabel(e.t))}</div>`;last=k}
+  const k=dkey(e.t);if(k!==last){html+=`<div class="day"><span>${esc(dlabel(e.t))}</span><span>${esc(nz(dayTot[k]))}</span></div>`;last=k}
   const c=catOf(e.cat);
   html+=`<div class="ent" data-id="${esc(e.id)}" style="--cc:${c.c}"><span class="ic">${svg(c.k)}</span><span><div class="t">${esc(e.note||c.en)}</div><div class="w">${esc(c.en)}${whos.length>1||e.who!==log.me?' · '+esc(e.who):''}</div></span><span class="a">${esc(symOf(e.cur)+fmt(e.amt,e.cur))}<small>${esc(nz(e.nzd))}</small></span>${openId===e.id?`<div class="edit">${CATS.filter(x=>x.k!==e.cat).map(x=>`<button type="button" data-act="cat" data-k="${x.k}">Move to ${x.en}</button>`).join('')}<button type="button" class="del" data-act="del">Delete</button></div>`:''}</div>`;
  }
@@ -388,23 +404,23 @@ $('cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)re
 $('spAdd').addEventListener('click',()=>{
  if(amt===''||isNaN(amt)||amt<=0){say('Type an amount on one of the notes first.');return}
  const e={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),t:Date.now(),cur:base,amt:Math.round(amt*100)/100,nzd:Math.round(conv(amt,base,'NZD')*100)/100,cat,note:$('spNote').value.trim(),who:log.me||'Me'};
- log.entries.push(e);save();$('spNote').value='';renderLog();say('Added '+symOf(e.cur)+fmt(e.amt,e.cur)+' to '+catOf(cat).en+'.');
+ T().entries.push(e);save();$('spNote').value='';renderTrips();renderLog();say('Added '+symOf(e.cur)+fmt(e.amt,e.cur)+' to '+catOf(cat).en+'.');
 });
 $('spNote').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('spAdd').click()}});
 $('spList').addEventListener('click',ev=>{
  const row=ev.target.closest('.ent');if(!row)return;const id=row.dataset.id;const b=ev.target.closest('.edit button');
- if(b){const i=log.entries.findIndex(x=>x.id===id);if(i<0)return;
-  if(b.dataset.act==='del'){log.entries.splice(i,1);openId=null;say('Deleted.')}else{log.entries[i].cat=b.dataset.k;openId=null}
-  save();renderLog();return}
+ if(b){const i=T().entries.findIndex(x=>x.id===id);if(i<0)return;
+  if(b.dataset.act==='del'){T().entries.splice(i,1);openId=null;say('Deleted.')}else{T().entries[i].cat=b.dataset.k;openId=null}
+  save();renderTrips();renderLog();return}
  openId=openId===id?null:id;renderLog();
 });
 $('spMe').value=log.me||'';
-$('spMe').addEventListener('input',()=>{const old=log.me;log.me=$('spMe').value.trim()||'Me';for(const e of log.entries)if(e.who===old)e.who=log.me;save();renderLog()});
+$('spMe').addEventListener('input',()=>{const old=log.me;log.me=$('spMe').value.trim()||'Me';for(const e of T().entries)if(e.who===old)e.who=log.me;save();renderLog()});
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,'+').replace(/_/g,'/')))));
 function summary(){
- const E=log.entries.slice().sort((a,b)=>a.t-b.t);if(!E.length)return'';
- const tot=E.reduce((s,e)=>s+e.nzd,0);let out=`Trip spending — total ${nz(tot)}\n`;
+ const E=T().entries.slice().sort((a,b)=>a.t-b.t);if(!E.length)return'';
+ const tot=E.reduce((s,e)=>s+e.nzd,0);let out=`${T().name} — total ${nz(tot)}\n`;
  for(const c of CATS){const v=E.filter(e=>e.cat===c.k).reduce((s,e)=>s+e.nzd,0);if(v)out+=`${c.en} ${c.zh}: ${nz(v)}\n`}
  let last='';for(const e of E){const k=dkey(e.t);if(k!==last){out+=`\n${dlabel(e.t)}\n`;last=k}out+=`• ${e.note||catOf(e.cat).en} — ${symOf(e.cur)}${fmt(e.amt,e.cur)} (${nz(e.nzd)})${e.who?' · '+e.who:''}\n`}
  return out;
@@ -412,24 +428,54 @@ function summary(){
 async function copyText(t,done){try{await navigator.clipboard.writeText(t);say(done)}catch(e){say('Copy did not work here. Try again or long-press to copy.')}}
 $('spCopy').addEventListener('click',()=>{const t=summary();if(!t){say('Nothing to copy yet.');return}copyText(t,'Summary copied — paste it into Notes or WhatsApp.')});
 $('spShare').addEventListener('click',async()=>{
- if(!log.entries.length){say('Add some spending first.');return}
- const pack=log.entries.map(e=>[e.id,e.t,e.cur,e.amt,e.nzd,e.cat,e.note,e.who]);
+ if(!T().entries.length){say('Add some spending first.');return}
+ const pack=T().entries.map(e=>[e.id,e.t,e.cur,e.amt,e.nzd,e.cat,e.note,e.who]);
  const url=location.origin+location.pathname+'#log='+enc(pack);
- const text=`${log.me||'I'} shared ${log.entries.length} spending entries. Copy this message, open the 匯率 app and tap “Add from family” (or open the link):`;
+ const text=`${log.me||'I'} shared ${T().entries.length} spending entries. Copy this message, open the 匯率 app and tap “Add from family” (or open the link):`;
  if(navigator.share){try{await navigator.share({title:'Trip spending',text,url});return}catch(e){if(e&&e.name==='AbortError')return}}
  copyText(text+'\n'+url,'Link copied — paste it into WhatsApp or Messages.');
 });
 $('spClear').addEventListener('click',()=>{
- if(!log.entries.length){say('The log is already empty.');return}
- if(Date.now()-clearArm>4000){clearArm=Date.now();say('Tap “Start new trip” again to clear all '+log.entries.length+' entries. Copy the summary first if you want to keep it.');return}
- log.entries=[];clearArm=0;save();openId=null;renderLog();say('Cleared. Ready for a new trip.');
+ const t=T(),n=t.entries.length;
+ if(Date.now()-clearArm>4000){clearArm=Date.now();say(`Tap “Delete trip” again to delete “${t.name}”${n?` and its ${n} ${n===1?'entry':'entries'}`:''}. Export it first if you want to keep a copy.`);return}
+ clearArm=0;log.trips=log.trips.filter(x=>x.id!==t.id);
+ if(!log.trips.length)log.trips.push({id:newId(),name:'My trip',created:Date.now(),entries:[]});
+ log.cur=log.trips[log.trips.length-1].id;openId=null;save();renderTrips();renderLog();say(`Deleted “${t.name}”.`);
+});
+let tripMode='';
+function renderTrips(){
+ $('tripSel').innerHTML=log.trips.map(t=>`<option value="${esc(t.id)}"${t.id===log.cur?' selected':''}>${esc(t.name)} (${t.entries.length})</option>`).join('');
+}
+function openForm(mode){tripMode=mode;$('tripForm').hidden=false;$('tripName').value=mode==='ren'?T().name:'';$('tripName').focus()}
+$('tripSel').addEventListener('change',()=>{log.cur=$('tripSel').value;openId=null;save();renderLog();say(`Showing “${T().name}”.`)});
+$('tripNew').addEventListener('click',()=>openForm('new'));
+$('tripRen').addEventListener('click',()=>openForm('ren'));
+$('tripCancel').addEventListener('click',()=>{$('tripForm').hidden=true});
+$('tripSave').addEventListener('click',()=>{
+ const name=$('tripName').value.trim();if(!name){say('Give the trip a name first.');$('tripName').focus();return}
+ if(tripMode==='ren')T().name=name;else{const t={id:newId(),name,created:Date.now(),entries:[]};log.trips.push(t);log.cur=t.id;openId=null}
+ save();$('tripForm').hidden=true;renderTrips();renderLog();say(tripMode==='ren'?'Renamed.':`Started “${name}”.`);
+});
+$('tripName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('tripSave').click()}});
+$('spExport').addEventListener('click',async()=>{
+ const t=T(),E=t.entries.slice().sort((a,b)=>a.t-b.t);if(!E.length){say('Nothing to export in this trip yet.');return}
+ const q=v=>{const x=String(v??'');return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+ const p2=n=>String(n).padStart(2,'0');
+ const rows=[['Date','Time','Item','Category','Currency','Amount','NZD','Spent by']];
+ for(const e of E){const d=new Date(e.t);const c=catOf(e.cat);rows.push([`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`,`${p2(d.getHours())}:${p2(d.getMinutes())}`,e.note||c.en,c.en,e.cur,e.amt.toFixed(2),e.nzd.toFixed(2),e.who||''])}
+ rows.push([]);rows.push(['','','Total','','','',E.reduce((s,e)=>s+e.nzd,0).toFixed(2),'']);
+ const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+ const fname=(t.name.replace(/[^\p{L}\p{N} _.-]/gu,'').trim()||'Trip spending')+'.csv';
+ const file=new File([csv],fname,{type:'text/csv'});
+ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:t.name});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=fname;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);say('Saved '+fname+'.')}catch(e){copyText(rows.map(r=>r.join('\t')).join('\n'),'Copied as a table — paste it into Google Sheets.')}
 });
 function importCode(code){
  const pack=dec(code);if(!Array.isArray(pack))throw 0;let n=0;const who=new Set();
- for(const p of pack){if(!Array.isArray(p)||log.entries.some(x=>x.id===String(p[0])))continue;
+ for(const p of pack){if(!Array.isArray(p)||T().entries.some(x=>x.id===String(p[0])))continue;
   const [id,t,cur,a,nzd,c,note,w]=p;if(!CUR.some(x=>x.k===cur)||!(+a>0))continue;
-  log.entries.push({id:String(id),t:+t,cur,amt:+a,nzd:+nzd,cat:CATS.some(x=>x.k===c)?c:'oth',note:String(note||'').slice(0,60),who:String(w||'Family').slice(0,16)});n++;who.add(String(w||'Family'))}
- save();renderLog();
+  T().entries.push({id:String(id),t:+t,cur,amt:+a,nzd:+nzd,cat:CATS.some(x=>x.k===c)?c:'oth',note:String(note||'').slice(0,60),who:String(w||'Family').slice(0,16)});n++;who.add(String(w||'Family'))}
+ save();renderTrips();renderLog();
  return n?`Added ${n} ${n===1?'entry':'entries'} from ${[...who].join(', ')}.`:'Those entries are already in your log.';
 }
 const findCode=t=>{const m=/#log=([A-Za-z0-9_-]+)/.exec(String(t||''));return m?m[1]:null};
@@ -461,7 +507,7 @@ $('spImport').addEventListener('click',async()=>{
  if(c){try{banner(importCode(c));$('spending').scrollIntoView({behavior:'smooth'});return}catch(e){}}
  pasteBox();
 });
-renderLog();
+renderTrips();renderLog();
 setRateInputs();renderChips();render();fetchRates();
 }
 </script>
