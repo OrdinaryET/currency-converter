@@ -164,6 +164,32 @@ h2{font:700 22px Fraunces,Georgia,serif;margin:0 0 12px}
 .tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
 .me{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:12px}
 .me input{width:9em;font:600 15px Manrope,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:40px}
+.h3{font:700 17px Fraunces,Georgia,serif;margin:18px 2px 2px}
+.tabbar{display:flex;gap:4px;margin:22px 0 12px;padding:4px;background:light-dark(#ebe3d4,#2a241d);border-radius:14px;overflow-x:auto}
+.tabbar button{flex:1 1 auto;min-height:40px;padding:0 8px;border:0;border-radius:10px;background:none;color:var(--mute);font:700 14px Manrope,sans-serif;cursor:pointer;white-space:nowrap}
+.tabbar button[aria-selected=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px rgb(0 0 0/.12)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.stat{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.stat small{display:block;font-size:12px;color:var(--mute)}
+.stat b{font:700 18px Fraunces,Georgia,serif;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.bars{display:grid;gap:10px}
+.bar{display:grid;grid-template-columns:6.4em minmax(0,1fr) 4.6em;gap:10px;align-items:center;font-size:14px}
+.bar .l{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.track{height:18px;border-radius:6px;background:light-dark(#efe7d8,#2a241d);display:flex;overflow:hidden}
+.track i{display:block;height:100%;transition:width .4s}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:14px 2px 0;font-size:13px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.donut{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:18px;align-items:center}
+.donut svg{width:100%;height:auto;max-width:180px}
+.crow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.crow:last-child{border-bottom:0}
+.crow i{width:12px;height:12px;border-radius:4px}
+.crow b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.crow small{color:var(--mute);font-weight:600;margin-left:6px}
+.sub4{font-size:13px;font-weight:700;color:var(--mute);margin:18px 2px 8px}
+@media(max-width:460px){.donut{grid-template-columns:1fr;justify-items:center}.donut>div{width:100%}.bar{grid-template-columns:6.6em minmax(0,1fr) 4.4em;font-size:13px;gap:8px}.tabbar button{font-size:13px;padding:0 6px}}
 .empty{color:var(--mute);font-size:15px;padding:14px 2px 4px}
 .banner{background:#e7f3ec;color:#0d3f33;border-radius:14px;padding:10px 14px;font-weight:600;margin-bottom:10px}
 .banner:empty{display:none}
@@ -186,7 +212,14 @@ h2{font:700 22px Fraunces,Georgia,serif;margin:0 0 12px}
  </div>
  <p class="msg" id="spMsg" aria-live="polite"></p>
 </div>
-<div id="spList"></div>
+<div id="spList">
+ <h3 class="h3">Recent</h3>
+ <div id="spRecent"></div>
+ <div class="tabbar" role="tablist" aria-label="Spending views">
+  <button type="button" role="tab" data-tab="day">By day</button><button type="button" role="tab" data-tab="cat">By category</button><button type="button" role="tab" data-tab="who">By person</button><button type="button" role="tab" data-tab="all">All entries</button>
+ </div>
+ <div id="spPanel" role="tabpanel"></div>
+</div>
 <div class="tools">
  <button class="btn" id="spShare" type="button">Share with family</button>
  <button class="btn" id="spImport" type="button">Add from family</button>
@@ -391,14 +424,33 @@ function renderLog(){
  const whos=Object.keys(byWho);
  $('spSub').textContent=E.length?(curTxt+(whos.length>1?' · '+whos.map(w=>w+' '+nz0(byWho[w])).join(' · '):'')):'Nothing added yet';
  renderCats(E.length?byCat:null);
- if(!E.length){$('spList').innerHTML='<p class="empty">Your spending will appear here, newest first.</p>';return}
- let html='',last='';const dayTot={};for(const e of E){const k=dkey(e.t);dayTot[k]=(dayTot[k]||0)+e.nzd}
- for(const e of E){
-  const k=dkey(e.t);if(k!==last){html+=`<div class="day"><span>${esc(dlabel(e.t))}</span><span>${esc(nz(dayTot[k]))}</span></div>`;last=k}
-  const c=catOf(e.cat);
-  html+=`<div class="ent" data-id="${esc(e.id)}" style="--cc:${c.c}"><span class="ic">${svg(c.k)}</span><span><div class="t">${esc(e.note||c.en)}</div><div class="w">${esc(c.en)}${whos.length>1||e.who!==log.me?' · '+esc(e.who):''}</div></span><span class="a">${esc(symOf(e.cur)+fmt(e.amt,e.cur))}<small>${esc(nz(e.nzd))}</small></span>${openId===e.id?`<div class="edit">${CATS.filter(x=>x.k!==e.cat).map(x=>`<button type="button" data-act="cat" data-k="${x.k}">Move to ${x.en}</button>`).join('')}<button type="button" class="del" data-act="del">Delete</button></div>`:''}</div>`;
+ const row=(e,showDate)=>{const c=catOf(e.cat);return `<div class="ent" data-id="${esc(e.id)}" style="--cc:${c.c}"><span class="ic">${svg(c.k)}</span><span><div class="t">${esc(e.note||c.en)}</div><div class="w">${showDate?esc(dlabel(e.t))+' · ':''}${esc(c.en)}${whos.length>1||e.who!==log.me?' · '+esc(e.who):''}</div></span><span class="a">${esc(symOf(e.cur)+fmt(e.amt,e.cur))}<small>${esc(nz(e.nzd))}</small></span>${openId===e.id?`<div class="edit">${CATS.filter(x=>x.k!==e.cat).map(x=>`<button type="button" data-act="cat" data-k="${x.k}">Move to ${x.en}</button>`).join('')}<button type="button" class="del" data-act="del">Delete</button></div>`:''}</div>`};
+ for(const b of document.querySelectorAll('.tabbar button'))b.setAttribute('aria-selected',b.dataset.tab===(log.tab||'day'));
+ if(!E.length){$('spRecent').innerHTML='<p class="empty">Your spending will appear here, newest first.</p>';$('spPanel').innerHTML='<p class="empty">Charts appear once you add some spending.</p>';return}
+ $('spRecent').innerHTML=E.slice(0,5).map(e=>row(e,true)).join('')+(E.length>5?`<p class="empty" style="padding-top:8px">Showing the latest 5 of ${E.length}. See “All entries” below for the rest.</p>`:'');
+ const tab=log.tab||'day';let html='';
+ const legend=`<div class="legend">${CATS.filter(c=>byCat[c.k]).map(c=>`<span><i style="background:${c.c}"></i>${c.en}</span>`).join('')}</div>`;
+ if(tab==='day'){
+  const days={};for(const e of E){const k=dkey(e.t);(days[k]=days[k]||{t:e.t,tot:0,c:{}});days[k].tot+=e.nzd;days[k].c[e.cat]=(days[k].c[e.cat]||0)+e.nzd}
+  const D=Object.keys(days).sort().map(k=>days[k]);const mx=Math.max(...D.map(d=>d.tot));const big=D.reduce((a,b)=>b.tot>a.tot?b:a);
+  html=`<div class="stats"><div class="stat"><small>Days</small><b>${D.length}</b></div><div class="stat"><small>Average a day</small><b>${esc(nz0(total/D.length))}</b></div><div class="stat"><small>Biggest day</small><b>${esc(nz0(big.tot))}</b><small>${esc(dlabel(big.t))}</small></div></div>
+  <div class="bars">${D.map(d=>`<div class="bar"><span class="l">${esc(dlabel(d.t))}</span><span class="track" style="width:${Math.max(4,d.tot/mx*100)}%">${CATS.filter(c=>d.c[c.k]).map(c=>`<i style="width:${d.c[c.k]/d.tot*100}%;background:${c.c}" title="${c.en} ${esc(nz(d.c[c.k]))}"></i>`).join('')}</span><span class="v">${esc(nz0(d.tot))}</span></div>`).join('')}</div>${legend}`;
+ }else if(tab==='cat'){
+  const C=CATS.filter(c=>byCat[c.k]).sort((a,b)=>byCat[b.k]-byCat[a.k]);const R=60,L=2*Math.PI*R;let off=0;
+  const segs=C.map(c=>{const len=byCat[c.k]/total*L;const seg=`<circle r="${R}" cx="90" cy="90" fill="none" stroke="${c.c}" stroke-width="26" stroke-dasharray="${Math.max(0,len-1.5)} ${L}" stroke-dashoffset="${-off}" transform="rotate(-90 90 90)"/>`;off+=len;return seg}).join('');
+  html=`<div class="donut"><svg viewBox="0 0 180 180" role="img" aria-label="Spending by category"><circle r="${R}" cx="90" cy="90" fill="none" stroke="var(--line)" stroke-width="26"/>${segs}<text x="90" y="86" text-anchor="middle" style="fill:var(--mute);font:600 12px Manrope,sans-serif">Total</text><text x="90" y="106" text-anchor="middle" style="fill:var(--ink);font:700 19px Fraunces,Georgia,serif">${esc(nz0(total))}</text></svg>
+  <div>${C.map(c=>`<div class="crow"><i style="background:${c.c}"></i><span>${c.en} ${c.zh}<small>${Math.round(byCat[c.k]/total*100)}%</small></span><b>${esc(nz(byCat[c.k]))}</b></div>`).join('')}</div></div>`;
+ }else if(tab==='who'){
+  const W=Object.keys(byWho).sort((a,b)=>byWho[b]-byWho[a]);const mw=Math.max(...W.map(w=>byWho[w]));
+  const cn={};for(const e of E)cn[e.cur]=(cn[e.cur]||0)+e.nzd;const CC=CUR.filter(c=>cn[c.k]);const mc=Math.max(...CC.map(c=>cn[c.k]));
+  const wc={};for(const e of E){wc[e.who]=wc[e.who]||{};wc[e.who][e.cat]=(wc[e.who][e.cat]||0)+e.nzd}
+  html=`<div class="sub4">Spent by</div><div class="bars">${W.map(w=>`<div class="bar"><span class="l">${esc(w)}</span><span class="track" style="width:${Math.max(4,byWho[w]/mw*100)}%">${CATS.filter(c=>wc[w][c.k]).map(c=>`<i style="width:${wc[w][c.k]/byWho[w]*100}%;background:${c.c}"></i>`).join('')}</span><span class="v">${esc(nz0(byWho[w]))}</span></div>`).join('')}</div>${legend}
+  <div class="sub4">Paid in</div><div class="bars">${CC.map(c=>`<div class="bar"><span class="l">${c.k}</span><span class="track" style="width:${Math.max(4,cn[c.k]/mc*100)}%"><i style="width:100%;background:linear-gradient(90deg,var(--${c.v}1),var(--${c.v}2))"></i></span><span class="v">${esc(nz0(cn[c.k]))}</span></div><div style="font-size:12px;color:var(--mute);margin:-6px 0 0 calc(6.6em + 8px)">${esc(c.sym+fmt(byCur[c.k],c.k))}</div>`).join('')}</div>`;
+ }else{
+  let last='';const dayTot={};for(const e of E){const k=dkey(e.t);dayTot[k]=(dayTot[k]||0)+e.nzd}
+  for(const e of E){const k=dkey(e.t);if(k!==last){html+=`<div class="day"><span>${esc(dlabel(e.t))}</span><span>${esc(nz(dayTot[k]))}</span></div>`;last=k}html+=row(e,false)}
  }
- $('spList').innerHTML=html;
+ $('spPanel').innerHTML=html;
 }
 $('cats').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;cat=b.dataset.k;for(const x of $('cats').children)x.setAttribute('aria-pressed',x.dataset.k===cat);spPreview()});
 $('spAdd').addEventListener('click',()=>{
@@ -408,6 +460,7 @@ $('spAdd').addEventListener('click',()=>{
 });
 $('spNote').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('spAdd').click()}});
 $('spList').addEventListener('click',ev=>{
+ const tb=ev.target.closest('.tabbar button');if(tb){log.tab=tb.dataset.tab;save();renderLog();return}
  const row=ev.target.closest('.ent');if(!row)return;const id=row.dataset.id;const b=ev.target.closest('.edit button');
  if(b){const i=T().entries.findIndex(x=>x.id===id);if(i<0)return;
   if(b.dataset.act==='del'){T().entries.splice(i,1);openId=null;say('Deleted.')}else{T().entries[i].cat=b.dataset.k;openId=null}
